@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#be123c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Caja Frutilla CLP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea {
+      user-select: text;
+    }
+    body {
+      margin: 0;
+      padding-top: 68px;
+      background-color: #fff1f2;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #1f2937;
+    }
+    .tab-btn.active {
+      background-color: #ffffff;
+      color: #be123c;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="pb-12">
+
+  <!-- Barra superior fija con logo y 3 pestañas -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-rose-700 text-white shadow-md px-3 py-2 flex items-center justify-between gap-2 h-14">
+    <div class="flex items-center gap-1.5 shrink-0">
+      <span class="text-xl" aria-hidden="true">🍓</span>
+      <span class="font-extrabold text-sm tracking-tight leading-none">
+        Caja<br><span class="text-rose-200 text-[11px] font-semibold">CLP</span>
+      </span>
+    </div>
+
+    <nav aria-label="Navegación principal" class="flex bg-rose-800/85 p-1 rounded-xl gap-1 flex-1 max-w-sm">
+      <button type="button" onclick="switchTab('cobrar')" id="tab-cobrar" class="tab-btn active flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition text-rose-100">
+        🛒 Cobrar
+      </button>
+      <button type="button" onclick="switchTab('productos')" id="tab-productos" class="tab-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition text-rose-100">
+        📦 Productos
+      </button>
+      <button type="button" onclick="switchTab('historial')" id="tab-historial" class="tab-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition text-rose-100">
+        📋 Historial
+      </button>
+    </nav>
+  </header>
+
+  <!-- Notificación flotante breve -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    Guardado
+  </div>
+
+  <!-- ================= PESTAÑA 1: COBRAR ================= -->
+  <main id="view-cobrar" class="max-w-md mx-auto px-3 space-y-3">
+
+    <!-- Paso 1: Catálogo táctil rápido -->
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-100">
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-rose-100 text-rose-700 text-xs font-extrabold flex items-center justify-center">1</span>
+          <h2 class="font-bold text-sm text-gray-800">Toca un producto</h2>
+        </div>
+        <button type="button" onclick="abrirMontoLibre()" class="text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1.5 rounded-lg active:scale-95">
+          + Monto libre
+        </button>
+      </div>
+
+      <!-- Entrada rápida de monto libre -->
+      <div id="box-monto-libre" class="hidden mb-2.5 p-2.5 bg-rose-50 rounded-xl border border-rose-200 flex gap-2">
+        <input type="number" id="input-monto-libre" inputmode="numeric" placeholder="Ej: 1500" class="flex-1 bg-white border border-rose-300 rounded-lg px-3 py-1.5 text-sm font-bold outline-none" />
+        <button type="button" onclick="agregarMontoLibre()" class="bg-rose-600 text-white font-bold text-xs px-3 py-1.5 rounded-lg active:scale-95">Agregar</button>
+        <button type="button" onclick="cerrarMontoLibre()" class="text-gray-500 font-bold text-xs px-2">✕</button>
+      </div>
+
+      <div id="grid-productos" class="grid grid-cols-2 gap-2">
+        <!-- Renderizado dinámico por JS -->
+      </div>
+    </section>
+
+    <!-- Paso 2: Pedido actual -->
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-100">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-rose-100 text-rose-700 text-xs font-extrabold flex items-center justify-center">2</span>
+          <h2 class="font-bold text-sm text-gray-800">Pedido actual</h2>
+        </div>
+        <button type="button" onclick="limpiarPedido()" class="text-xs font-semibold text-gray-400 hover:text-rose-600 px-2 py-1">Limpiar</button>
+      </div>
+
+      <div id="lista-carrito" class="space-y-1.5 max-h-48 overflow-y-auto mb-2.5">
+        <p class="text-xs text-gray-400 text-center py-2">Toca un producto arriba para armar la compra.</p>
+      </div>
+
+      <div class="bg-rose-600 text-white rounded-xl px-4 py-3 flex items-center justify-between shadow-xs">
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-rose-200 font-bold">Total a pagar</p>
+          <p id="carrito-cantidad" class="text-xs text-rose-100">0 productos</p>
+        </div>
+        <p id="total-pagar" class="text-2xl font-black tracking-tight">$0</p>
+      </div>
+    </section>
+
+    <!-- Paso 3: Efectivo recibido -->
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-100">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-rose-100 text-rose-700 text-xs font-extrabold flex items-center justify-center">3</span>
+          <h2 class="font-bold text-sm text-gray-800">Efectivo recibido</h2>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 mb-2">
+        <button type="button" onclick="pagoExacto()" class="bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs py-2.5 rounded-xl active:scale-95">
+          Pago Exacto
+        </button>
+        <button type="button" onclick="deshacerPago()" class="bg-amber-50 border border-amber-200 text-amber-700 font-bold text-xs py-2.5 rounded-xl active:scale-95">
+          ↩ Deshacer
+        </button>
+        <button type="button" onclick="borrarPago()" class="bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs py-2.5 rounded-xl active:scale-95">
+          Borrar Pago
+        </button>
+      </div>
+
+      <div class="bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 mb-2.5 flex items-center justify-between">
+        <span class="text-xs font-bold text-gray-400">RECIBIDO:</span>
+        <span id="efectivo-recibido" class="text-xl font-black text-emerald-700">$0</span>
+      </div>
+
+      <p class="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 mb-1.5">Billetes CLP</p>
+      <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+        <button type="button" onclick="sumarEfectivo(1000)" class="bg-emerald-50 border border-emerald-200 text-emerald-900 font-extrabold text-xs py-2.5 rounded-xl active:scale-95">+$1.000</button>
+        <button type="button" onclick="sumarEfectivo(2000)" class="bg-purple-50 border border-purple-200 text-purple-900 font-extrabold text-xs py-2.5 rounded-xl active:scale-95">+$2.000</button>
+        <button type="button" onclick="sumarEfectivo(5000)" class="bg-rose-50 border border-rose-200 text-rose-900 font-extrabold text-xs py-2.5 rounded-xl active:scale-95">+$5.000</button>
+        <button type="button" onclick="sumarEfectivo(10000)" class="bg-sky-50 border border-sky-200 text-sky-900 font-extrabold text-xs py-2.5 rounded-xl active:scale-95">+$10.000</button>
+        <button type="button" onclick="sumarEfectivo(20000)" class="col-span-2 bg-amber-50 border border-amber-300 text-amber-900 font-extrabold text-xs py-2.5 rounded-xl active:scale-95">+$20.000</button>
+      </div>
+
+      <p class="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 mb-1.5">Monedas CLP</p>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" onclick="sumarEfectivo(10)" class="bg-yellow-50 border border-yellow-300 text-yellow-900 font-extrabold text-xs py-2.5 rounded-xl active:scale-95">+$10</button>
+        <button type="button" onclick="sumarEfectivo(50)" class="bg-yellow-50 border border-yellow-300 text-yellow-900 font-extrabold text-xs py-2.5 rounded-xl active:scale-95">+$50</button>
+        <button type="button" onclick="sumarEfectivo(100)" class="bg-yellow-50 border border-yellow-300 text-yellow-900 font-extrabold text-xs py-2.5 rounded-xl active:scale-95">+$100</button>
+        <button type="button" onclick="sumarEfectivo(500)" class="bg-yellow-50 border border-yellow-300 text-yellow-900 font-extrabold text-xs py-2.5 rounded-xl active:scale-95">+$500</button>
+      </div>
+    </section>
+
+    <!-- Paso 4: Vuelto y registro -->
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-100">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold flex items-center justify-center">4</span>
+        <h2 class="font-bold text-sm text-gray-800">Vuelto a entregar</h2>
+      </div>
+
+      <div id="caja-vuelto" class="bg-gray-50 border-2 border-gray-200 rounded-xl p-3 mb-3">
+        <p id="texto-vuelto" class="text-xl font-black text-gray-500 mb-1">Vuelto: $0</p>
+        <div id="desglose-vuelto" class="flex flex-wrap gap-1.5 pt-1">
+          <span class="text-xs text-gray-400">Agrega productos para comenzar.</span>
+        </div>
+      </div>
+
+      <button type="button" onclick="registrarVenta()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm py-3.5 rounded-xl shadow-md active:scale-98 flex items-center justify-center gap-2">
+        <span>✅</span>
+        <span>Registrar Venta / Nueva Venta</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- ================= PESTAÑA 2: PRODUCTOS ================= -->
+  <main id="view-productos" class="hidden max-w-md mx-auto px-3 space-y-3">
+
+    <!-- Agregar nuevo producto -->
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-100">
+      <h2 class="font-extrabold text-sm text-gray-800 mb-2.5">➕ Agregar producto al catálogo</h2>
+      <div class="space-y-2">
+        <div class="flex gap-2">
+          <input type="text" id="prod-emoji" value="🍓" maxlength="4" aria-label="Emoji del producto" class="w-14 text-center text-xl bg-rose-50 border border-rose-200 rounded-xl py-2 outline-none" />
+          <input type="text" id="prod-nombre" placeholder="Nombre (ej: Frutillas con crema)" class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm font-semibold outline-none focus:border-rose-400" />
+        </div>
+        <div class="flex gap-2">
+          <input type="number" id="prod-precio" inputmode="numeric" placeholder="Precio CLP (ej: 2500)" class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold outline-none focus:border-rose-400" />
+          <button type="button" onclick="crearProducto()" class="bg-rose-600 text-white font-extrabold text-xs px-4 py-2 rounded-xl active:scale-95">
+            Guardar
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lista de productos guardados -->
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-100">
+      <h2 class="font-extrabold text-sm text-gray-800 mb-2">📦 Mis productos guardados</h2>
+      <div id="lista-admin-productos" class="space-y-2">
+        <!-- Renderizado dinámico por JS -->
+      </div>
+    </section>
+
+    <!-- Respaldo y restauración -->
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-100">
+      <h2 class="font-extrabold text-sm text-gray-800 mb-1">🛡️ Respaldo de seguridad</h2>
+      <p class="text-xs text-gray-500 mb-2.5">Copia tu catálogo e historial para guardarlos en WhatsApp o pasarlos a otro celular.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="copiarRespaldo()" class="bg-gray-800 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95">
+          📋 Copiar respaldo
+        </button>
+        <button type="button" onclick="abrirRestaurar()" class="bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs py-2.5 rounded-xl active:scale-95">
+          📥 Restaurar código
+        </button>
+      </div>
+      <div id="box-restaurar" class="hidden mt-2.5 space-y-2">
+        <textarea id="input-respaldo" rows="3" placeholder="Pega aquí el código de respaldo..." class="w-full bg-gray-50 border border-gray-300 rounded-xl p-2 text-xs font-mono outline-none"></textarea>
+        <button type="button" onclick="aplicarRespaldo()" class="w-full bg-emerald-600 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95">Confirmar restauración</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= PESTAÑA 3: HISTORIAL ================= -->
+  <main id="view-historial" class="hidden max-w-md mx-auto px-3 space-y-3">
+    <section class="bg-rose-600 text-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
+      <div>
+        <p class="text-xs uppercase font-bold text-rose-200">Total vendido guardado</p>
+        <p id="historial-total-dinero" class="text-2xl font-black">$0</p>
+      </div>
+      <div class="text-right">
+        <p class="text-xs uppercase font-bold text-rose-200">Ventas</p>
+        <p id="historial-total-ventas" class="text-2xl font-black">0</p>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-rose-100">
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="font-extrabold text-sm text-gray-800">📋 Registro de ventas</h2>
+        <button type="button" onclick="confirmarBorrarHistorial()" id="btn-borrar-historial" class="text-xs font-bold text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50">Borrar todo</button>
+      </div>
+      <div id="lista-historial" class="space-y-2">
+        <!-- Renderizado dinámico por JS -->
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'caja_frutilla_clp_v3';
+    const DB_NAME = 'CajaFrutillaDB';
+    const STORE_NAME = 'estado';
+
+    const DEFAULT_PRODUCTS = [
+      { id: 1, emoji: '🍓', nombre: 'Frutillas con crema', precio: 2500 },
+      { id: 2, emoji: '🥤', nombre: 'Jugo Natural', precio: 1500 },
+      { id: 3, emoji: '🍰', nombre: 'Trozo de torta', precio: 3000 },
+      { id: 4, emoji: '🥪', nombre: 'Sándwich', precio: 2800 }
+    ];
+
+    let appState = {
+      productos: [...DEFAULT_PRODUCTS],
+      historial: []
+    };
+
+    let carrito = [];
+    let historialPagos = [];
+    let confirmarBorradoActivo = false;
+    let confirmarBorradoTimer = null;
+
+    function formatoCLP(valor) {
+      return '$' + Math.round(valor).toLocaleString('es-CL');
+    }
+
+    function mostrarToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      setTimeout(() => t.classList.add('opacity-0'), 1900);
+    }
+
+    // --- PERSISTENCIA TRIPLE BLINDAJE (IndexedDB + localStorage + Cookies + window.name) ---
+    function abrirIDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function guardarEstado() {
+      const json = JSON.stringify(appState);
+
+      try { localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
+      try { window.name = json; } catch (e) {}
+      try {
+        const exp = new Date(Date.now() + 315360000000).toUTCString();
+        document.cookie = `${STORAGE_KEY}=${encodeURIComponent(json)}; expires=${exp}; path=/; SameSite=Lax`;
+      } catch (e) {}
+
+      const db = await abrirIDB();
+      if (db) {
+        try {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(json, STORAGE_KEY);
+        } catch (e) {}
+      }
+    }
+
+    async function cargarEstado() {
+      let raw = null;
+
+      const db = await abrirIDB();
+      if (db) {
+        raw = await new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get(STORAGE_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      }
+
+      if (!raw) {
+        try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+      }
+
+      if (!raw) {
+        try {
+          const match = document.cookie.match(new RegExp('(^| )' + STORAGE_KEY + '=([^;]+)'));
+          if (match) raw = decodeURIComponent(match[2]);
+        } catch (e) {}
+      }
+
+      if (!raw && window.name && window.name.startsWith('{')) {
+        raw = window.name;
+      }
+
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.productos)) appState.productos = parsed.productos;
+          if (Array.isArray(parsed.historial)) appState.historial = parsed.historial;
+        } catch (e) {}
+      }
+
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+
+      renderTodo();
+    }
+
+    // --- NAVEGACIÓN ENTRE PESTAÑAS ---
+    function switchTab(tab) {
+      ['cobrar', 'productos', 'historial'].forEach((t) => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+      });
+      renderTodo();
+    }
+
+    // --- PESTAÑA 1: COBRAR Y CARRITO ---
+    function agregarAlCarrito(nombre, precio, emoji = '🛍️') {
+      const idx = carrito.findIndex((i) => i.nombre === nombre && i.precio === precio);
+      if (idx >= 0) {
+        carrito[idx].cantidad += 1;
+      } else {
+        carrito.push({ nombre, precio, emoji, cantidad: 1 });
+      }
+      actualizarCobro();
+    }
+
+    function cambiarCantidad(index, delta) {
+      carrito[index].cantidad += delta;
+      if (carrito[index].cantidad <= 0) {
+        carrito.splice(index, 1);
+      }
+      actualizarCobro();
+    }
+
+    function limpiarPedido() {
+      carrito = [];
+      historialPagos = [];
+      actualizarCobro();
+    }
+
+    function abrirMontoLibre() {
+      document.getElementById('box-monto-libre').classList.remove('hidden');
+      document.getElementById('input-monto-libre').focus();
+    }
+
+    function cerrarMontoLibre() {
+      document.getElementById('box-monto-libre').classList.add('hidden');
+      document.getElementById('input-monto-libre').value = '';
+    }
+
+    function agregarMontoLibre() {
+      const val = parseInt(document.getElementById('input-monto-libre').value, 10);
+      if (!val || val <= 0) return;
+      agregarAlCarrito('Venta libre', val, '💵');
+      cerrarMontoLibre();
+    }
+
+    function totalPedido() {
+      return carrito.reduce((acc, item) => acc + item.precio * item.cantidad, 0);
+    }
+
+    function totalRecibido() {
+      return historialPagos.reduce((acc, val) => acc + val, 0);
+    }
+
+    function sumarEfectivo(monto) {
+      historialPagos.push(monto);
+      actualizarCobro();
+    }
+
+    function deshacerPago() {
+      historialPagos.pop();
+      actualizarCobro();
+    }
+
+    function borrarPago() {
+      historialPagos = [];
+      actualizarCobro();
+    }
+
+    function pagoExacto() {
+      const total = totalPedido();
+      if (total <= 0) return;
+      historialPagos = [total];
+      actualizarCobro();
+    }
+
+    function calcularDesgloseCLP(vuelto) {
+      const denominaciones = [20000, 10000, 5000, 2000, 1000, 500, 100, 50, 10];
+      let restante = Math.round(vuelto);
+      const resultado = [];
+      for (const d of denominaciones) {
+        const cant = Math.floor(restante / d);
+        if (cant > 0) {
+          resultado.push({ valor: d, cantidad: cant, tipo: d >= 1000 ? 'Billete' : 'Moneda' });
+          restante -= cant * d;
+        }
+      }
+      return resultado;
+    }
+
+    function actualizarCobro() {
+      const lista = document.getElementById('lista-carrito');
+      const total = totalPedido();
+      const cantTotal = carrito.reduce((acc, i) => acc + i.cantidad, 0);
+
+      if (carrito.length === 0) {
+        lista.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">Toca un producto arriba para armar la compra.</p>';
+      } else {
+        lista.innerHTML = carrito.map((item, i) => `
+          <div class="flex items-center justify-between bg-rose-50/70 border border-rose-100 rounded-xl px-2.5 py-2">
+            <div class="min-w-0 pr-2">
+              <p class="text-xs font-bold text-gray-800 truncate">${item.emoji} ${item.nombre}</p>
+              <p class="text-[11px] text-rose-700 font-semibold">${formatoCLP(item.precio)} c/u</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="cambiarCantidad(${i}, -1)" class="w-7 h-7 rounded-lg bg-white border border-rose-200 font-black text-rose-700 text-sm">-</button>
+              <span class="text-xs font-extrabold w-5 text-center">${item.cantidad}</span>
+              <button type="button" onclick="cambiarCantidad(${i}, 1)" class="w-7 h-7 rounded-lg bg-rose-600 text-white font-black text-sm">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('carrito-cantidad').textContent = `${cantTotal} ${cantTotal === 1 ? 'producto' : 'productos'}`;
+      document.getElementById('total-pagar').textContent = formatoCLP(total);
+
+      const recibido = totalRecibido();
+      document.getElementById('efectivo-recibido').textContent = formatoCLP(recibido);
+
+      const cajaVuelto = document.getElementById('caja-vuelto');
+      const textoVuelto = document.getElementById('texto-vuelto');
+      const desgloseDiv = document.getElementById('desglose-vuelto');
+
+      if (total === 0) {
+        cajaVuelto.className = 'bg-gray-50 border-2 border-gray-200 rounded-xl p-3 mb-3';
+        textoVuelto.className = 'text-xl font-black text-gray-500 mb-1';
+        textoVuelto.textContent = 'Vuelto: $0';
+        desgloseDiv.innerHTML = '<span class="text-xs text-gray-400">Agrega productos para comenzar.</span>';
+      } else if (recibido < total) {
+        const falta = total - recibido;
+        cajaVuelto.className = 'bg-amber-50 border-2 border-amber-300 rounded-xl p-3 mb-3';
+        textoVuelto.className = 'text-xl font-black text-amber-800 mb-1';
+        textoVuelto.textContent = `Faltan: ${formatoCLP(falta)}`;
+        desgloseDiv.innerHTML = '<span class="text-xs text-amber-700">Toca los billetes o monedas recibidos arriba.</span>';
+      } else {
+        const vuelto = recibido - total;
+        cajaVuelto.className = 'bg-emerald-50 border-2 border-emerald-400 rounded-xl p-3 mb-3';
+        textoVuelto.className = 'text-2xl font-black text-emerald-800 mb-1';
+        textoVuelto.textContent = `Vuelto: ${formatoCLP(vuelto)}`;
+
+        if (vuelto === 0) {
+          desgloseDiv.innerHTML = '<span class="text-xs font-bold text-emerald-700">✓ Pago exacto, no requiere vuelto.</span>';
+        } else {
+          const piezas = calcularDesgloseCLP(vuelto);
+          desgloseDiv.innerHTML = piezas.map((p) => `
+            <span class="bg-emerald-700 text-white text-xs font-extrabold px-2.5 py-1 rounded-full">
+              ${p.cantidad}x ${p.tipo} ${formatoCLP(p.valor)}
+            </span>
+          `).join('');
+        }
+      }
+    }
+
+    async function registrarVenta() {
+      const total = totalPedido();
+      if (total <= 0) {
+        mostrarToast('Agrega al menos 1 producto');
+        return;
+      }
+      const recibido = totalRecibido() > 0 ? totalRecibido() : total;
+      const vuelto = Math.max(0, recibido - total);
+
+      const ahora = new Date();
+      const fechaStr = ahora.toLocaleDateString('es-CL') + ' ' + ahora.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+
+      appState.historial.unshift({
+        id: Date.now(),
+        fecha: fechaStr,
+        total,
+        recibido,
+        vuelto,
+        items: carrito.map((i) => `${i.cantidad}x ${i.nombre}`).join(', ')
+      });
+
+      await guardarEstado();
+      limpiarPedido();
+      renderHistorial();
+      mostrarToast('✅ Venta registrada y guardada');
+    }
+
+    // --- PESTAÑA 2: PRODUCTOS ---
+    function renderProductos() {
+      const grid = document.getElementById('grid-productos');
+      const adminLista = document.getElementById('lista-admin-productos');
+
+      if (appState.productos.length === 0) {
+        grid.innerHTML = '<p class="col-span-2 text-xs text-gray-400 text-center py-3">Sin productos. Agrégalos en la pestaña Productos.</p>';
+        adminLista.innerHTML = '<p class="text-xs text-gray-400 text-center py-3">Aún no tienes productos guardados.</p>';
+        return;
+      }
+
+      grid.innerHTML = appState.productos.map((p) => `
+        <button type="button" onclick="agregarAlCarrito('${p.nombre.replace(/'/g, "\\'")}', ${p.precio}, '${p.emoji}')"
+          class="bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200 rounded-xl p-3 text-left active:scale-95 transition flex flex-col justify-between">
+          <div class="flex items-start gap-1.5 mb-1.5">
+            <span class="text-xl leading-none">${p.emoji}</span>
+            <span class="text-xs font-extrabold text-gray-800 leading-tight line-clamp-2">${p.nombre}</span>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-sm font-black text-rose-700">${formatoCLP(p.precio)}</span>
+            <span class="text-[11px] font-extrabold bg-rose-600 text-white px-2 py-0.5 rounded-md">+1</span>
+          </div>
+        </button>
+      `).join('');
+
+      adminLista.innerHTML = appState.productos.map((p, idx) => `
+        <div class="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xl">${p.emoji}</span>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-gray-800 truncate">${p.nombre}</p>
+              <p class="text-xs font-bold text-rose-700">${formatoCLP(p.precio)}</p>
+            </div>
+          </div>
+          <button type="button" onclick="eliminarProducto(${idx})" class="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg active:scale-95">
+            Eliminar
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function crearProducto() {
+      const emoji = (document.getElementById('prod-emoji').value || '🍓').trim();
+      const nombre = document.getElementById('prod-nombre').value.trim();
+      const precio = parseInt(document.getElementById('prod-precio').value, 10);
+
+      if (!nombre || !precio || precio <= 0) {
+        mostrarToast('Completa nombre y precio');
+        return;
+      }
+
+      appState.productos.push({ id: Date.now(), emoji, nombre, precio });
+      document.getElementById('prod-nombre').value = '';
+      document.getElementById('prod-precio').value = '';
+
+      await guardarEstado();
+      renderProductos();
+      mostrarToast('✅ Producto guardado');
+    }
+
+    async function eliminarProducto(idx) {
+      appState.productos.splice(idx, 1);
+      await guardarEstado();
+      renderProductos();
+      mostrarToast('Producto eliminado');
+    }
+
+    // --- RESPALDO Y RESTAURACIÓN ---
+    function copiarRespaldo() {
+      const code = JSON.stringify(appState);
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        mostrarToast('📋 Código copiado al portapapeles');
+      } catch (e) {
+        mostrarToast('No se pudo copiar automáticamente');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function abrirRestaurar() {
+      document.getElementById('box-restaurar').classList.toggle('hidden');
+    }
+
+    async function aplicarRespaldo() {
+      const raw = document.getElementById('input-respaldo').value.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.productos)) throw new Error();
+        appState = {
+          productos: parsed.productos,
+          historial: Array.isArray(parsed.historial) ? parsed.historial : []
+        };
+        await guardarEstado();
+        renderTodo();
+        document.getElementById('box-restaurar').classList.add('hidden');
+        document.getElementById('input-respaldo').value = '';
+        mostrarToast('✅ Datos restaurados');
+      } catch (e) {
+        mostrarToast('❌ Código inválido');
+      }
+    }
+
+    // --- PESTAÑA 3: HISTORIAL ---
+    function renderHistorial() {
+      const totalDinero = appState.historial.reduce((acc, v) => acc + v.total, 0);
+      document.getElementById('historial-total-dinero').textContent = formatoCLP(totalDinero);
+      document.getElementById('historial-total-ventas').textContent = appState.historial.length;
+
+      const cont = document.getElementById('lista-historial');
+      if (appState.historial.length === 0) {
+        cont.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">Aún no hay ventas registradas.</p>';
+        return;
+      }
+
+      cont.innerHTML = appState.historial.map((v) => `
+        <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold text-gray-400">${v.fecha}</span>
+            <span class="text-sm font-black text-emerald-700">${formatoCLP(v.total)}</span>
+          </div>
+          <p class="text-xs font-semibold text-gray-700">${v.items}</p>
+          <p class="text-[11px] text-gray-500 mt-0.5">Pagó: ${formatoCLP(v.recibido)} · Vuelto: ${formatoCLP(v.vuelto)}</p>
+        </div>
+      `).join('');
+    }
+
+    async function confirmarBorrarHistorial() {
+      if (appState.historial.length === 0) return;
+      const btn = document.getElementById('btn-borrar-historial');
+
+      if (!confirmarBorradoActivo) {
+        confirmarBorradoActivo = true;
+        btn.textContent = '¿Seguro? Toca otra vez';
+        btn.classList.add('bg-rose-600', 'text-white');
+        clearTimeout(confirmarBorradoTimer);
+        confirmarBorradoTimer = setTimeout(() => {
+          confirmarBorradoActivo = false;
+          btn.textContent = 'Borrar todo';
+          btn.classList.remove('bg-rose-600', 'text-white');
+        }, 3500);
+        return;
+      }
+
+      confirmarBorradoActivo = false;
+      clearTimeout(confirmarBorradoTimer);
+      btn.textContent = 'Borrar todo';
+      btn.classList.remove('bg-rose-600', 'text-white');
+
+      appState.historial = [];
+      await guardarEstado();
+      renderHistorial();
+      mostrarToast('Historial limpiado');
+    }
+
+    function renderTodo() {
+      renderProductos();
+      actualizarCobro();
+      renderHistorial();
+    }
+
+    window.addEventListener('pagehide', guardarEstado);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') guardarEstado();
+    });
+
+    cargarEstado();
+  </script>
+</body>
+</html>
